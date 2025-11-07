@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dashboard — Sunrise Paws</title>
+  <style>
+    :root{--bg:#fff7d6;--accent:#ffcc00;--card:#fff4c2;--muted:#6b5b3b}
+    *{box-sizing:border-box;font-family:Inter,system-ui,Segoe UI,Roboto}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#fffaf0);color:var(--muted);min-height:100vh}
+    .container{max-width:1100px;margin:18px auto;padding:18px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .logo{background:var(--accent);width:54px;height:54px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#4a2b00}
+    .controls{display:flex;gap:8px;align-items:center}
+    input,select{padding:8px;border-radius:8px;border:1px solid rgba(107,91,59,0.12)}
+    button{background:var(--accent);border:none;padding:8px 10px;border-radius:8px;cursor:pointer}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+    .card{background:var(--card);padding:12px;border-radius:10px}
+    .pet{display:flex;gap:10px;align-items:center}
+    .pet img{width:84px;height:84px;border-radius:8px;object-fit:cover}
+    .meta{flex:1}
+    .tag{font-size:12px;padding:6px;border-radius:8px;background:rgba(0,0,0,0.04)}
+    .actions{display:flex;gap:8px}
+    @media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:560px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="logo">SP</div>
+        <div>
+          <h2 style="margin:0">Sunrise Paws Dashboard</h2>
+          <div style="font-size:13px;color:#8b6f45">Manage adoption, found reports & assignments</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <input id="q" placeholder="Search by name, type, status" />
+        <select id="filter">
+            <option value="all">All</option>
+            <option value="available">Available</option>
+            <option value="found">Found</option>
+            <option value="assigned_ngo"> to NGO</a></option>
+            <option value="assigned_medical">Assigned to Medical</option>
+        </select>
+        <button id="addBtn"><a href="add-pet.html">Add Pet</a></button>
+        <button id="foundBtn" style="background:transparent;border:1px solid rgba(107,91,59,0.12)"><a href="found-pet.html">Report Found</a></button>
+      </div>
+    </header>
+
+    <section id="cards" class="grid"></section>
+  </div>
+
+  <script>
+    function loadDB(){try{return JSON.parse(localStorage.getItem('pets_db')||'[]')}catch(e){return []}}
+    function saveDB(db){localStorage.setItem('pets_db',JSON.stringify(db))}
+
+    const cards = document.getElementById('cards');
+    const q = document.getElementById('q');
+    const filter = document.getElementById('filter');
+    const addBtn = document.getElementById('addBtn');
+    const foundBtn = document.getElementById('foundBtn');
+
+    function statusLabel(s){
+      if(!s) return 'unknown';
+      if(s==='available') return 'Available';
+      if(s==='found') return 'Found';
+      if(s==='assigned_ngo') return 'Assigned to NGO';
+      if(s==='assigned_medical') return 'Sent to Medical';
+      return s;
+    }
+
+    function render(){
+      const db = loadDB().filter(p=>p.status!=='deleted');
+      const term = q.value.trim().toLowerCase();
+      const f = filter.value;
+      let list = db;
+      if(f!=='all') list = list.filter(x=>x.status===f);
+      if(term) list = list.filter(x=>((x.name||'')+" "+(x.type||'')+" "+(x.desc||'')).toLowerCase().includes(term));
+      if(!list.length){cards.innerHTML='<p style="grid-column:1/-1;color:#8b6f45">No pets found — add one or report a found pet.</p>';return}
+      cards.innerHTML = '';
+      list.forEach(p=>{
+        const el = document.createElement('div');el.className='card';
+        el.innerHTML = `
+          <div class="pet"><img src="${p.photo||'https://images.unsplash.com/photo-1601758173927-8c6b3f4b8d7a?q=80&w=400&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder'}"/>
+            <div class="meta">
+              <strong>${p.name||'(no name)'}</strong>
+              <div class="muted">${p.type||''} • ${p.age||''}</div>
+              <div style="margin-top:6px;font-size:13px">${p.desc||p.notes||''}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+              <div class="tag">${statusLabel(p.status)}</div>
+              <div class="actions">
+                <button onclick="editPet('${p.id}')">Edit</button>
+                <button onclick="assignPet('${p.id}')">Assign</button>
+                <button onclick="deletePet('${p.id}')" style="background:transparent;border:1px solid rgba(107,91,59,0.12)">Delete</button>
+              </div>
+            </div>
+          </div>`;
+        cards.appendChild(el);
+      })
+    }
+
+    function editPet(id){
+      const db = loadDB();const p = db.find(x=>x.id===id);if(!p)return;const name = prompt('Edit name',p.name||''); if(name===null) return; p.name = name; saveDB(db); render();
+    }
+    function assignPet(id){location.href='assign-pet.html'}
+    function deletePet(id){if(!confirm('Delete this pet?'))return;const db=loadDB();const idx = db.findIndex(x=>x.id===id);if(idx>-1){db[idx].status='deleted';saveDB(db);render();}}
+
+    q.addEventListener('input',render);filter.addEventListener('change',render);
+    addBtn.addEventListener('click',()=>location.href='1-add-pet.html');
+    foundBtn.addEventListener('click',()=>location.href='2-found-pet.html');
+
+    // initial sample data if empty
+    if(!localStorage.getItem('pets_db')){
+      const sample = [
+        {id:'p_s_1',name:'Luna',type:'Cat',age:'2',desc:'Friendly house cat',photo:'https://images.unsplash.com/photo-1518791841217-8f162f1e1131?q=80&w=400&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder',status:'available',createdAt:new Date().toISOString()},
+        {id:'p_s_2',name:'Bruno',type:'Dog',age:'3',desc:'Playful and energetic',photo:'https://images.unsplash.com/photo-1517423440428-a5a00ad493e8?q=80&w=400&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder',status:'found',createdAt:new Date().toISOString()}
+      ];localStorage.setItem('pets_db',JSON.stringify(sample));
+    }
+
+    render();
+  </script>
+</body>
+</html>

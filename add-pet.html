@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Add Pet for Adoption — Sunrise Paws</title>
+  <style>
+    :root{--bg:#fff7d6;--accent:#ffcc00;--card:#fff4c2;--muted:#6b5b3b;--glass:rgba(255,255,255,0.6)}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#fffaf0);color:var(--muted);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .wrap{width:100%;max-width:980px}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+    .logo{background:var(--accent);width:64px;height:64px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#6b3d00;font-size:20px;box-shadow:0 6px 18px rgba(0,0,0,0.08)}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:#5a4632}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+    .card{background:var(--card);padding:18px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,0.06)}
+    form .row{display:flex;gap:10px}
+    label{font-size:13px;margin-bottom:6px;display:block}
+    input[type=text],select,textarea,input[type=date]{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(107,91,59,0.12);background:transparent}
+    textarea{min-height:110px}
+    .actions{display:flex;gap:8px;align-items:center;margin-top:12px}
+    button{background:var(--accent);border:none;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600;color:#3e2a00}
+    button.ghost{background:transparent;border:1px solid rgba(107,91,59,0.12)}
+    .hint{font-size:13px;color:#8b6f45}
+    .preview{display:flex;flex-direction:column;gap:10px}
+    .pet-card{display:flex;gap:12px;align-items:center;background:var(--glass);padding:10px;border-radius:10px}
+    .pet-card img{width:72px;height:72px;border-radius:10px;object-fit:cover}
+    .small{font-size:13px}
+    footer{margin-top:12px;font-size:13px;color:#755a37}
+    @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">SP</div>
+      <div>
+        <h1>Sunrise Paws — Add Pet for Adoption</h1>
+        <p class="lead">Create an adoption listing. All pages are single-file and save data to browser storage so you can integrate later.</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <form id="addForm">
+          <div>
+            <label for="name">Pet name</label>
+            <input id="name" required type="text" placeholder="e.g. Rocky" />
+          </div>
+
+          <div class="row" style="margin-top:12px">
+            <div style="flex:1">
+              <label for="type">Type</label>
+              <select id="type"><option>Dog</option><option>Cat</option><option>Bird</option><option>Other</option></select>
+            </div>
+            <div style="width:120px">
+              <label for="age">Age (yrs)</label>
+              <input id="age" type="text" placeholder="1" />
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <label for="desc">Short description</label>
+            <textarea id="desc" placeholder="Good with kids, playful..."></textarea>
+          </div>
+
+          <div style="margin-top:12px">
+            <label for="photo">Photo URL</label>
+            <input id="photo" type="text" placeholder="https://...jpg" />
+          </div>
+
+          <div class="actions">
+            <button type="submit">Add for Adoption</button>
+            <button type="button" class="ghost" id="clearBtn">Clear</button>
+            <div style="flex:1"></div>
+            <div class="hint">Saved to local device. Use the Dashboard page to view & manage.</div>
+          </div>
+        </form>
+
+      </section>
+
+      <aside class="card preview">
+        <h3 class="small">Live Preview</h3>
+        <div class="pet-card" id="previewCard">
+          <img src="https://images.unsplash.com/photo-1601758173927-8c6b3f4b8d7a?q=80&w=400&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder" alt="pet"/>
+          <div>
+            <div style="font-weight:700">Pet name</div>
+            <div class="small">Type • Age</div>
+            <div class="small" id="previewDesc">Short description will appear here.</div>
+          </div>
+        </div>
+
+        <div style="margin-top:8px">
+          <button id="goDash" class="ghost">Open Dashboard (list.html)</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // Simple single-page implementation: store pets in localStorage key "pets_db"
+    const addForm = document.getElementById('addForm');
+    const previewCard = document.getElementById('previewCard');
+    const nameEl = document.getElementById('name');
+    const typeEl = document.getElementById('type');
+    const ageEl = document.getElementById('age');
+    const descEl = document.getElementById('desc');
+    const photoEl = document.getElementById('photo');
+    const previewDesc = document.getElementById('previewDesc');
+    const clearBtn = document.getElementById('clearBtn');
+    const goDash = document.getElementById('goDash');
+
+    function loadDB(){
+      try{return JSON.parse(localStorage.getItem('pets_db')||'[]')}
+      catch(e){return []}
+    }
+    function saveDB(db){localStorage.setItem('pets_db',JSON.stringify(db))}
+
+    function updatePreview(){
+      const src = photoEl.value.trim() || 'https://images.unsplash.com/photo-1601758173927-8c6b3f4b8d7a?q=80&w=400&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder';
+      previewCard.querySelector('img').src = src;
+      previewCard.querySelector('div>div').textContent = nameEl.value || 'Pet name';
+      previewCard.querySelector('.small').textContent = (typeEl.value || 'Type') + ' • ' + (ageEl.value || '?');
+      previewDesc.textContent = descEl.value || 'Short description will appear here.';
+    }
+
+    [nameEl,typeEl,ageEl,descEl,photoEl].forEach(i=>i.addEventListener('input',updatePreview));
+
+    addForm.addEventListener('submit',e=>{
+      e.preventDefault();
+      const db = loadDB();
+      const pet = {
+        id: 'p_'+Date.now(),
+        name: nameEl.value.trim(),
+        type: typeEl.value,
+        age: ageEl.value.trim(),
+        desc: descEl.value.trim(),
+        photo: photoEl.value.trim()||previewCard.querySelector('img').src,
+        status: 'available',
+        createdAt: new Date().toISOString()
+      };
+      db.unshift(pet);
+      saveDB(db);
+      alert('Pet added for adoption!\nYou can view and manage it on list.html');
+      addForm.reset();
+      updatePreview();
+    });
+
+    clearBtn.addEventListener('click',()=>{if(confirm('Clear the form?')) addForm.reset(); updatePreview();});
+    goDash.addEventListener('click',()=>{location.href='list.html'})
+    updatePreview();
+  </script>
+</body>
+</html>
+

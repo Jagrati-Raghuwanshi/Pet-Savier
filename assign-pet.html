@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Assign Pet to Rescue / Medical — Sunny Paws</title>
+  <style>
+    :root{--bg:#fff7d6;--accent:#ffcc00;--card:#fff4c2;--muted:#6b5b3b}
+    *{box-sizing:border-box;font-family:Inter,system-ui,Segoe UI,Roboto}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#fffaf0);color:var(--muted);min-height:100vh;padding:20px}
+    .wrap{max-width:980px;margin:0 auto}
+    .card{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+    h1{margin:0 0 8px}
+    .list{margin-top:12px;display:grid;gap:8px}
+    .item{display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;background:rgba(255,255,255,0.6)}
+    .item img{width:68px;height:68px;border-radius:8px;object-fit:cover}
+    select,button{padding:8px;border-radius:8px;border:1px solid rgba(107,91,59,0.1)}
+    button.primary{background:var(--accent);border:none;color:#3e2a00;font-weight:700}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card">
+      <h1>Assign Pet to Rescue / Medical</h1>
+      <p class="muted">Select a pet from the Dashboard and assign it to an NGO (rescue) or send for medical care.</p>
+
+      <div id="list" class="list"></div>
+    </section>
+  </div>
+
+  <script>
+    function loadDB(){try{return JSON.parse(localStorage.getItem('pets_db')||'[]')}catch(e){return []}}
+    function saveDB(db){localStorage.setItem('pets_db',JSON.stringify(db))}
+    const list = document.getElementById('list');
+
+    function render(){
+      const db = loadDB().filter(p=>p.status!=='deleted');
+      list.innerHTML='';
+      if(!db.length){list.innerHTML='<p class="muted">No pets in the system. Add or report pets first.</p>';return}
+      db.forEach(p=>{
+        const el=document.createElement('div');el.className='item';
+        el.innerHTML=`<img src="${p.photo||'https://images.unsplash.com/photo-1601758173927-8c6b3f4b8d7a?q=80&w=400&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder'}"/>
+          <div style="flex:1"><strong>${p.name||'(no name)'}</strong><div class="muted">${p.type||''} • ${p.age||''}</div></div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select data-id="${p.id}">
+              <option value="">-- assign --</option>
+              <option value="ngo">Assign to NGO / Rescue</option>
+              <option value="medical">Send to Medical Care</option>
+            </select>
+            <button class="primary" data-id="${p.id}">Apply</button>
+          </div>`;
+        list.appendChild(el);
+      })
+      list.querySelectorAll('button.primary').forEach(btn=>btn.addEventListener('click',()=>{
+        const id = btn.getAttribute('data-id');
+        const sel = list.querySelector('select[data-id="'+id+'"]').value;
+        if(!sel){alert('Choose an assignment first');return}
+        const db = loadDB();
+        const idx = db.findIndex(x=>x.id===id); if(idx===-1)return;
+        db[idx].status = sel==='ngo' ? 'assigned_ngo' : 'assigned_medical';
+        db[idx].assignedTo = sel;
+        db[idx].assignedAt = new Date().toISOString();
+        saveDB(db);alert('Assignment saved — check Dashboard');render();
+      }))
+    }
+
+    render();
+  </script>
+</body>
+</html>

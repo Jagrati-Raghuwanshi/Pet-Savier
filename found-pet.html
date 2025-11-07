@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Report Found Pet — Sunny Paws</title>
+  <style>
+    :root{--bg:#fff7d6;--accent:#ffcc00;--card:#fff4c2;--muted:#6b5b3b}
+    *{box-sizing:border-box;font-family:Inter,system-ui,Segoe UI,Roboto}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#fffaf0);color:var(--muted);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px}
+    .wrap{width:100%;max-width:760px}
+    .card{background:var(--card);padding:18px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+    h1{margin:0 0 6px 0}
+    label{display:block;margin-top:10px;font-size:13px}
+    input,textarea,select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(107,91,59,0.12);background:transparent}
+    .flex{display:flex;gap:10px}
+    button{background:var(--accent);border:none;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600;color:#3e2a00;margin-top:12px}
+    .muted{font-size:13px;color:#8b6f45}
+    .found-list{margin-top:12px}
+    .found-item{padding:10px;border-radius:8px;background:rgba(255,255,255,0.5);display:flex;gap:10px;align-items:center}
+    .found-item img{width:64px;height:64px;border-radius:8px;object-fit:cover}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card">
+      <h1>Report a Found Pet</h1>
+      <p class="muted">If you found a pet, report details here so owners or rescues can be contacted.</p>
+
+      <form id="foundForm">
+        <label for="where">Where found</label>
+        <input id="where" placeholder="Street, city, landmark" required />
+
+        <div class="flex">
+          <div style="flex:1">
+            <label for="foundType">Type</label>
+            <select id="foundType"><option>Dog</option><option>Cat</option><option>Other</option></select>
+          </div>
+          <div style="width:160px">
+            <label for="foundDate">Found on</label>
+            <input id="foundDate" type="date" />
+          </div>
+        </div>
+
+        <label for="notes">Notes / condition</label>
+        <textarea id="notes" placeholder="Injured, wearing collar, tag details..."></textarea>
+
+        <label for="foundPhoto">Photo URL</label>
+        <input id="foundPhoto" placeholder="https://...jpg" />
+
+        <div style="display:flex;gap:10px;align-items:center">
+          <button type="submit">Report Found Pet</button>
+          <button type="button" id="toDash" style="background:transparent;border:1px solid rgba(107,91,59,0.12);padding:8px;border-radius:8px">Open Dashboard</button>
+        </div>
+      </form>
+
+      <div class="found-list" id="foundList"></div>
+    </section>
+  </div>
+
+  <script>
+    const foundForm = document.getElementById('foundForm');
+    const foundList = document.getElementById('foundList');
+    function loadDB(){try{return JSON.parse(localStorage.getItem('pets_db')||'[]')}catch(e){return []}}
+    function saveDB(db){localStorage.setItem('pets_db',JSON.stringify(db))}
+
+    function renderFound(){
+      const db = loadDB().filter(p=>p.status!=='deleted');
+      const found = db.filter(p=>p.status==='found' || p.reportedFound);
+      foundList.innerHTML = '';
+      if(!found.length){foundList.innerHTML='<p class="muted">No found reports yet. Found pets also appear on Dashboard.</p>';return}
+      found.forEach(p=>{
+        const el = document.createElement('div');el.className='found-item';
+        el.innerHTML=`<img src="${p.photo||'https://images.unsplash.com/photo-1601758173927-8c6b3f4b8d7a?q=80&w=400&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder'}"/><div><strong>${p.name||'Unknown'}</strong><div class="muted">${p.type||''} • ${p.foundWhere||''}</div><div style="margin-top:6px">${p.notes||''}</div></div>`;
+        foundList.appendChild(el);
+      })
+    }
+
+    foundForm.addEventListener('submit',e=>{
+      e.preventDefault();
+      const db = loadDB();
+      const pet={
+        id:'f_'+Date.now(),
+        name:'',
+        type:document.getElementById('foundType').value,
+        photo:document.getElementById('foundPhoto').value.trim(),
+        reportedFound:true,
+        foundWhere:document.getElementById('where').value.trim(),
+        foundOn:document.getElementById('foundDate').value||new Date().toISOString().slice(0,10),
+        notes:document.getElementById('notes').value.trim(),
+        status:'found',
+        createdAt:new Date().toISOString()
+      };
+      db.unshift(pet);saveDB(db);
+      alert('Found pet reported. Please check Dashboard to manage or assign to rescue/medical.');
+      foundForm.reset();
+      renderFound();
+    });
+
+    document.getElementById('toDash').addEventListener('click',()=>location.href='list.html');
+
+    renderFound();
+  </script>
+</body>
+</html>
